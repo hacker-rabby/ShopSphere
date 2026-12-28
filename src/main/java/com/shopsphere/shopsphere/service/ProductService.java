@@ -31,6 +31,17 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
+    public Integer getStockByProductId(Long id) {
+        return productRepository.findById(id)
+                .map(Product::getStockQuantity)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Product not found with ID: " + id
+                        )
+                );
+    }
+
+    @Transactional(readOnly = true)
     public List<Product> getAllProducts() {
         return productRepository.findAll();
     }

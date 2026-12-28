@@ -12,6 +12,7 @@ import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/products")
@@ -43,6 +44,18 @@ public class ProductController {
             @PathVariable Long id) {
 
         return ResponseEntity.ok(productService.getProductById(id));
+    }
+
+    @GetMapping("/{id}/stock")
+    public ResponseEntity<Map<String, Object>> getProductStock(
+            @PathVariable Long id) {
+
+        Integer stock = productService.getStockByProductId(id);
+
+        return ResponseEntity.ok(Map.of(
+                "productId", id,
+                "stockQuantity", stock
+        ));
     }
 
     @GetMapping("/low-stock")

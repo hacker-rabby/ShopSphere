@@ -93,7 +93,7 @@ public class OrderService {
         }
 
         // Create and save the order.
-        Order order = new Order(OrderStatus.COMPLETED);
+        Order order = new Order(OrderStatus.PENDING);
 
         for (OrderLineRequest item : request.items()) {
 
@@ -119,5 +119,68 @@ public class OrderService {
                         new ResourceNotFoundException(
                                 "Order not found with ID: " + id
                         ));
+    }
+
+    @Transactional
+    public Order cancelOrder(Long orderId) {
+        Order order = orderRepository.findDetailedById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Order not found with ID: " + orderId
+                ));
+
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new IllegalArgumentException(
+                    "Only pending orders can be cancelled."
+            );
+        }
+
+        // Aggregate quantities by product ID.
+        // TreeMap ensures products are locked in ascending ID order.
+        Map<Long, Long> quantitiesToRestore = new TreeMap<>();
+
+        for (OrderItem item : order.getItems()) {
+            Long productId = item.getProduct().getId();
+
+            quantitiesToRestore.merge(
+                    productId,
+                    (long) item.getQuantity(),
+                    Math::addExact
+            );
+        }
+
+        // Lock all products and validate restoration before changing stock.
+        Map<Long, Product> products = new HashMap<>();
+
+        for (Long productId : quantitiesToRestore.keySet()) {
+            Product product = productRepository.findByIdForUpdate(productId)
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "Product not found with ID: " + productId
+                    ));
+
+            long restoredStock = (long) product.getStockQuantity()
+                    + quantitiesToRestore.get(productId);
+
+            if (restoredStock > Integer.MAX_VALUE) {
+                throw new IllegalArgumentException(
+                        "Stock restoration exceeds the maximum allowed quantity for "
+                                + product.getName()
+                );
+            }
+
+            products.put(productId, product);
+        }
+
+        // Restore stock only after all products pass validation.
+        for (Map.Entry<Long, Long> entry : quantitiesToRestore.entrySet()) {
+            Product product = products.get(entry.getKey());
+
+            product.setStockQuantity(
+                    product.getStockQuantity() + entry.getValue().intValue()
+            );
+        }
+
+        order.setStatus(OrderStatus.CANCELLED);
+
+        return orderRepository.save(order);
     }
 }
