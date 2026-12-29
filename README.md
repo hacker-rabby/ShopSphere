@@ -1,6 +1,6 @@
 # ShopSphere – Product & Order Management REST API
 
-ShopSphere is a Spring Boot REST API for managing products, inventory, and customer orders. It provides product management, stock tracking, order processing, request validation, and API documentation using Swagger UI.
+ShopSphere is a Spring Boot REST API for managing products, inventory, and customer orders. It provides product management, stock tracking, order processing, request validation, exception handling, and interactive API documentation using Swagger UI.
 
 ## Technologies Used
 
@@ -20,10 +20,14 @@ ShopSphere is a Spring Boot REST API for managing products, inventory, and custo
 - Create and retrieve products.
 - Track product stock quantities.
 - Retrieve low-stock products.
+- Check individual product stock.
 - Place orders containing multiple products.
 - Automatically reduce stock after successful orders.
 - Prevent orders when stock is insufficient.
 - Preserve product prices at the time of purchase.
+- Cancel pending orders.
+- Automatically restore product stock when an order is cancelled.
+- Prevent cancellation of completed or already cancelled orders.
 - Validate incoming API requests.
 - Handle exceptions with structured JSON responses.
 - Document APIs using Swagger UI.
@@ -32,21 +36,28 @@ ShopSphere is a Spring Boot REST API for managing products, inventory, and custo
 ## Project Structure
 
 ```text
-src/
-├── main/
-│   ├── java/com/shopsphere/shopsphere/
-│   │   ├── controller/
-│   │   ├── dto/
-│   │   ├── entity/
-│   │   ├── exception/
-│   │   ├── repository/
-│   │   └── service/
-│   └── resources/
-│       └── application.yaml
-└── test/
-    └── java/com/shopsphere/shopsphere/
-        └── service/
-            └── OrderServiceTest.java
+shopsphere/
+├── src/
+│   ├── main/
+│   │   ├── java/com/shopsphere/shopsphere/
+│   │   │   ├── controller/
+│   │   │   ├── dto/
+│   │   │   ├── entity/
+│   │   │   ├── exception/
+│   │   │   ├── repository/
+│   │   │   ├── service/
+│   │   │   └── ShopSphereApplication.java
+│   │   └── resources/
+│   │       └── application.yaml
+│   └── test/
+│       └── java/com/shopsphere/shopsphere/
+│           ├── ShopsphereApplicationTests.java
+│           └── service/
+│               └── OrderServiceTest.java
+├── pom.xml
+├── mvnw
+├── mvnw.cmd
+└── README.md
 ```
 
 ## Requirements
@@ -57,35 +68,35 @@ src/
 
 ## Installation and Setup
 
-Clone the repository:
+### 1. Clone the repository
 
 ```bash
 git clone https://github.com/hacker-rabby/ShopSphere.git
 ```
 
-Navigate to the project directory:
+### 2. Navigate to the project directory
 
 ```bash
 cd ShopSphere
 ```
 
-Run the application using Maven Wrapper:
+### 3. Run the application
 
-```bash
-./mvnw spring-boot:run
-```
-
-On Windows PowerShell:
+Using Maven Wrapper on Windows PowerShell:
 
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
 
+On Linux or macOS:
+
+```bash
+./mvnw spring-boot:run
+```
+
 The application runs at:
 
-```text
-http://localhost:8080
-```
+`http://localhost:8080`
 
 ## API Endpoints
 
@@ -105,10 +116,15 @@ http://localhost:8080
 |---|---|---|
 | POST | `/orders` | Place a new order |
 | GET | `/orders/{id}` | Retrieve order details |
+| PATCH | `/orders/{id}/cancel` | Cancel a pending order and restore stock |
+
+**Order cancellation rule:** Only orders with `PENDING` status can be cancelled. Cancelling an order restores the quantities of its products to inventory.
 
 ## Example Requests
 
 ### Create Product
+
+**POST** `/products`
 
 ```json
 {
@@ -119,6 +135,8 @@ http://localhost:8080
 ```
 
 ### Place Order
+
+**POST** `/orders`
 
 ```json
 {
@@ -131,21 +149,23 @@ http://localhost:8080
 }
 ```
 
+### Cancel Order
+
+**PATCH** `/orders/1/cancel`
+
+No request body is required.
+
 ## API Documentation
 
 ShopSphere uses Springdoc OpenAPI for interactive API documentation.
 
-Swagger UI:
+**Swagger UI:**
 
-```text
-http://localhost:8080/swagger-ui.html
-```
+`http://localhost:8080/swagger-ui.html`
 
-OpenAPI JSON:
+**OpenAPI JSON:**
 
-```text
-http://localhost:8080/v3/api-docs
-```
+`http://localhost:8080/v3/api-docs`
 
 ## Testing
 
@@ -155,30 +175,43 @@ Run all unit and application tests:
 .\mvnw.cmd clean test
 ```
 
-OrderService unit tests use:
+### Testing Technologies
 
 - JUnit 5
 - Mockito
 - MockitoExtension
+- Spring Boot Test
 
-Test scenarios include:
+### OrderService Test Scenarios
 
 1. Successful order creation.
 2. Insufficient stock handling.
 3. Product not found handling.
 4. Correct stock reduction after an order.
+5. Successful order cancellation and stock restoration.
+6. Cancellation of a non-existing order.
+7. Prevention of cancelling completed orders.
+8. Prevention of cancelling already cancelled orders.
+
+**Latest test results:**
+
+- OrderService tests: 8 passed.
+- Application context tests: 1 passed.
+- Total tests: 9 passed.
+- Failures: 0.
+- Errors: 0.
+
+**Build status: SUCCESS**
 
 ## Database
 
 The project currently uses an H2 in-memory database.
 
-H2 Console:
+**H2 Console:**
 
-```text
-http://localhost:8080/h2-console
-```
+`http://localhost:8080/h2-console`
 
-Database JDBC URL:
+**Database JDBC URL:**
 
 ```text
 jdbc:h2:mem:shopsphere
@@ -189,11 +222,11 @@ Because this is an in-memory database, data is not preserved after the applicati
 ## Future Improvements
 
 - MySQL database integration.
-- Order cancellation and stock restoration.
-- Authentication and authorization.
+- Authentication and authorization using Spring Security.
 - Pagination and sorting.
 - Frontend integration using React.
-- Docker deployment.
+- Docker containerization and deployment.
+- Integration testing with a persistent database.
 
 ## Author
 
@@ -201,4 +234,4 @@ Because this is an in-memory database, data is not preserved after the applicati
 
 GitHub: https://github.com/hacker-rabby
 
-Project: https://github.com/hacker-rabby/ShopSphere
+Project Repository: https://github.com/hacker-rabby/ShopSphere
